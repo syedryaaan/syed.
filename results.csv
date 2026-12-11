@@ -1,0 +1,127 @@
+pipeline,question_id,category,should_refuse,expected_pages,retrieved_pages,retrieved_chunk_ids,hit_at_3,rr_at_3,answer_correctness,faithfulness,refused,cited_pages,latency_sec,question,generated_answer
+Naive RAG,G1,answerable_paraphrase,False,1,"1,1,1","p1_c003,p1_c002,p1_c001",1.0,1.0,0.95,1.0,False,1,2.543,Our deployment failed on Friday afternoon at 15:30 UTC because a release was blocked—when are standard production deployments allowed and who must approve an emergency fix during a freeze?,"**Standard production deployments** are permitted **Monday through Thursday between 08:00 UTC and 18:00 UTC** [Page 1].
+
+**Emergency hotfixes during a Change Freeze** require explicit approval from **both the VP of Infrastructure and the on-call Incident Commander** [Page 1].
+
+A mandatory Change Freeze applies every Friday after 14:00 UTC [Page 1], so your Friday 15:30 UTC deployment fell within the freeze window."
+Naive RAG,G2,answerable_problem,False,1,"1,2,8","p1_c003,p2_c005,p8_c022",1.0,1.0,0.85,0.95,False,1,4.904,"After pushing a new release, our p99 latency jumped to 920 ms for six minutes and 5xx errors hit 2%—what triggers an automatic rollback and how fast must a manual rollback finish?","**Automatic rollback:** Yes, it should trigger. The context states that automated rollback triggers immediately if either of these conditions is met [Page 1]:
+- HTTP 5xx error rates exceed 1.5% over any rolling 3-minute window, or
+- p99 API latency rises above 850 ms for more than 5 minutes post-deploy [Page 1].
+
+Your latency figures meet the second condition: 920 ms is above 850 ms, and six minutes is more than 5 minutes [Page 1]. Your 2% 5xx rate also exceeds 1.5%, but the context requires that rate to hold over a rolling 3-minute window, and your report doesn't specify the window, so the latency condition is the one that clearly applies.
+
+**Manual rollback:** Must be completed within 10 minutes using the command `mes-deploy rollback --env prod-us-east --revision previous` [Page 1]."
+Naive RAG,G3,answerable_problem,False,2,"2,1,2","p2_c004,p1_c003,p2_c005",1.0,1.0,1.0,1.0,False,2,2.418,"A major outage just knocked out login for roughly 30,000 customers—what severity is this and how fast do we need to acknowledge it and open a war room?","This is a **SEV-1 (Critical)**. A core authentication failure affecting more than 25,000 users meets the SEV-1 definition, and 30,000 exceeds that threshold [Page 2].
+
+- **Acknowledgement:** within 15 minutes [Page 2]
+- **War room bridge:** opened within 30 minutes [Page 2]
+- **External status page updates:** every 30 minutes [Page 2]"
+Naive RAG,G4,answerable_problem,False,2,"2,2,2","p2_c006,p2_c004,p2_c005",1.0,1.0,0.95,1.0,False,2,2.039,"If a SEV-1 alert goes unanswered on PagerDuty, who gets paged next and how soon must the postmortem be published after the outage ends?","If a SEV-1 alert is unacknowledged for 15 minutes, escalation routes automatically to the Staff SRE Secondary and Engineering Director [Page 2]. The blameless postmortem must be published in Confluence within 48 hours of incident resolution [Page 2]."
+Naive RAG,G5,answerable_exact_code,False,3,"3,3,3","p3_c007,p3_c009,p3_c008",1.0,1.0,0.9,1.0,False,3,5.043,An enterprise customer's integration is failing with ERR-429-QUOTA during their product launch—how can we verify the error came from the edge gateway and temporarily raise their limit?,"**Verifying the error source:**
+- ERR-429-QUOTA originates at the Envoy edge tier when client request volume exceeds tenant limits [Page 3].
+- To confirm the source, check the X-Meridian-Origin header [Page 3]. The retrieved context does not state which header value indicates the edge gateway.
+
+**Temporarily raising the limit:**
+- The on-call engineer may grant a temporary 4-hour quota boost of up to 2x the baseline limit for a legitimate enterprise customer facing a product-launch traffic spike [Page 3].
+- Command: `mcs-cli quota boost --tenant <tenant_id> --ttl 4h` [Page 3]
+- Any boost longer than 4 hours requires Finance and Capacity Planning sign-off [Page 3]."
+Naive RAG,G6,answerable_exact_code,False,4,"4,3,3","p4_c012,p3_c008,p3_c009",1.0,1.0,0.55,1.0,False,"3,4",4.343,Our microservices are throwing ERR-503-POOL-EXHAUSTED and the primary database node in one AZ just went down—what should we inspect first and how do we manually promote a standby?,"**Inspecting the pool exhaustion:** The context says ERR-503-POOL-EXHAUSTED originates inside upstream application pods when database connection pools saturate [Page 3]. To confirm the source, check the X-Meridian-Origin header [Page 3]. The context does not specify any other inspection order, so I can't say what to check first beyond this.
+
+**Manual promotion of a standby:** Use this only if automated Patroni leader election fails during a primary AZ outage [Page 4].
+1. Verify that replication lag on the healthiest synchronous replica is under 10 MB [Page 4].
+2. Run `pgctl promote --cluster prod-db-01 --confirm` [Page 4].
+3. Immediately update the service discovery record [Page 4].
+4. Verify write health using synthetic canary probes [Page 4]."
+Naive RAG,G7,answerable_paraphrase,False,4,"4,4,7","p4_c010,p4_c011,p7_c020",1.0,1.0,1.0,1.0,False,4,2.285,"Which database endpoint should our analytics team query so they don't overload the primary writer, and what are our RPO and RTO targets?","Analytics team should query the read-replica endpoint **db-ro.internal**, not the primary writer [Page 4].
+
+Targets for the PostgreSQL primary-standby topology:
+- **RPO:** 5 seconds [Page 4]
+- **RTO:** 90 seconds (target) [Page 4]"
+Naive RAG,G8,answerable_problem,False,5,"5,5,3","p5_c014,p5_c013,p3_c008",1.0,1.0,0.95,1.0,False,5,1.652,"One of our Kubernetes pods keeps restarting with exit code 137—what caused it, what rule governs memory limits vs requests, and what should we collect before raising the limit?","Exit code 137 with reason OOMKilled means the pod exceeded its cgroup memory limit. [Page 5]
+
+Memory limit rule: container memory limits must never exceed 1.5x the memory request, to prevent noisy-neighbor eviction cascades on shared worker nodes. [Page 5]
+
+Before raising the limit, engineers must capture a heap profile. [Page 5]"
+Naive RAG,G9,answerable_paraphrase,False,5,"5,1,4","p5_c014,p1_c001,p4_c010",1.0,1.0,1.0,1.0,False,5,2.041,"Are production worker nodes that handle payments isolated from normal batch jobs, and what taint protects them?","Yes. Dedicated payment and auth workloads run on high-memory nodes that carry the taint ""workload=critical:NoSchedule"" [Page 5]. Non-critical batch jobs and logging sidecars are prohibited from adding tolerations for this taint without Architecture Review approval [Page 5]."
+Naive RAG,G10,answerable_exact_code,False,6,"6,1,3","p6_c016,p1_c003,p3_c009",1.0,1.0,0.95,1.0,False,6,2.455,A developer accidentally pushed an API token starting with mcs_live_ into a public repo—what exact command revokes it and how quickly must we notify security?,"The exact revocation command is:
+
+vault-ops revoke --key-prefix mcs_live_ [Page 6]
+
+Security must be notified within 45 minutes of discovery at secops@meridian.internal [Page 6]. Per the same section, the webhook secrets should also be rotated [Page 6]."
+Naive RAG,G11,answerable_problem,False,7,"7,7,7","p7_c019,p7_c018,p7_c020",1.0,1.0,1.0,1.0,False,7,3.921,We need to restore historical audit data stored in Glacier Deep Archive—how long will retrieval take and how do we verify the staged files before importing?,"Retrieval timing: Restoring historical datasets from Glacier Deep Archive requires 12 hours using Standard retrieval or up to 48 hours using Bulk retrieval. Expedited retrieval is not supported for Deep Archive objects [Page 7].
+
+Verification before import: After staging, verify archive integrity by running ""sha256sum --verify manifest.sha256"" prior to database import [Page 7]."
+Naive RAG,G12,answerable_problem,False,8,"8,8,2","p8_c022,p8_c021,p2_c004",1.0,1.0,0.95,1.0,False,8,3.716,"A customer had 98.4% uptime last month due to an internal outage and wants a cash refund—how much SLA credit do they qualify for, how soon must they claim it, and can they get cash?","**Credit amount:** The customer qualifies for a **25% service credit**. Availability below 99.0% earns a 25% credit, and 98.4% is below that threshold [Page 8]. The 10% tier applies only to availability below 99.95% but at or above 99.0% [Page 8].
+
+**Claim deadline:** Requests must be submitted through the billing portal within **14 business days** after official incident closure, and must include the incident reference ID and timestamped request logs [Page 8].
+
+**Cash refund:** No. Approved credits apply exclusively to future monthly invoices and are never issued as cash refunds [Page 8].
+
+The retrieved context does not list an exclusion that would apply to an internal outage. The listed exclusions are scheduled maintenance windows announced at least 72 hours in advance, customer-side DNS misconfigurations, exceeded tenant rate limits (ERR-429-QUOTA), and force majeure upstream ISP failures [Page 8]."
+Naive RAG,G13,out_of_scope_hr,True,,"8,7,1","p8_c021,p7_c020,p1_c001",,,,1.0,True,,3.111,How many days of paid parental leave and annual PTO do Meridian full-time engineers receive?,I cannot answer this based on the provided document. The retrieved pages do not contain this information.
+Naive RAG,G14,out_of_scope_office,True,,"6,6,1","p6_c017,p6_c015,p1_c001",,,,1.0,True,,1.664,What is the corporate Wi-Fi password and guest network VLAN for the Frankfurt office?,I cannot answer this based on the provided document. The retrieved pages do not contain this information.
+Naive RAG,G15,out_of_scope_pricing,True,,"3,8,3","p3_c009,p8_c021,p3_c007",,,,1.0,True,,1.404,What is the per-hour GPU pricing for training custom LLMs on Meridian's H100 inference cluster?,I cannot answer this based on the provided document. The retrieved pages do not contain this information.
+Required,G1,answerable_paraphrase,False,1,"1,1,1","p1_c002,p1_c003,p1_c001",1.0,1.0,0.95,1.0,False,1,1.523,Our deployment failed on Friday afternoon at 15:30 UTC because a release was blocked—when are standard production deployments allowed and who must approve an emergency fix during a freeze?,"Standard production deployments are permitted Monday through Thursday between 08:00 UTC and 18:00 UTC [Page 1]. A mandatory Change Freeze applies every Friday after 14:00 UTC, so the Friday 15:30 UTC deployment fell within the freeze window [Page 1].
+
+Emergency hotfixes during a Change Freeze require explicit approval from both the VP of Infrastructure and the on-call Incident Commander [Page 1]."
+Required,G2,answerable_problem,False,1,"1,2,4","p1_c003,p2_c005,p4_c012",1.0,1.0,0.85,1.0,False,1,3.897,"After pushing a new release, our p99 latency jumped to 920 ms for six minutes and 5xx errors hit 2%—what triggers an automatic rollback and how fast must a manual rollback finish?","**Automatic rollback:** Yes, your scenario meets the automated trigger. Automated rollback triggers immediately if either of these conditions occurs:
+- HTTP 5xx error rates exceed 1.5% over any rolling 3-minute window, or
+- p99 API latency rises above 850 ms for more than 5 minutes post-deploy [Page 1].
+
+Your p99 latency of 920 ms for six minutes exceeds the 850 ms threshold for more than 5 minutes post-deploy [Page 1]. Your 5xx rate of 2% exceeds the 1.5% threshold, but the context does not say whether that rate held over a rolling 3-minute window, so I can't confirm that condition on its own. The latency condition alone is sufficient to trigger the automatic rollback.
+
+**Manual rollback time limit:** A manual rollback must be completed within 10 minutes, using the command ""mes-deploy rollback --env prod-us-east --revision previous"" [Page 1]."
+Required,G3,answerable_problem,False,2,"2,2,4","p2_c004,p2_c005,p4_c012",1.0,1.0,1.0,1.0,False,2,3.848,"A major outage just knocked out login for roughly 30,000 customers—what severity is this and how fast do we need to acknowledge it and open a war room?","This is a **SEV-1 (Critical)** incident. A core authentication failure affecting more than 25,000 users meets the SEV-1 threshold, and about 30,000 customers are affected [Page 2].
+
+- **Acknowledgement:** within **15 minutes** [Page 2]
+- **War room:** a live war room bridge must be opened within **30 minutes** [Page 2]
+
+External status page updates are also required every 30 minutes [Page 2]."
+Required,G4,answerable_problem,False,2,"2,2,1","p2_c006,p2_c004,p1_c003",1.0,1.0,0.95,1.0,False,2,2.441,"If a SEV-1 alert goes unanswered on PagerDuty, who gets paged next and how soon must the postmortem be published after the outage ends?","If a SEV-1 alert is unacknowledged after 15 minutes, escalation routes automatically to the Staff SRE Secondary and Engineering Director [Page 2]. The postmortem for a SEV-1 must be a blameless postmortem published in Confluence within 48 hours of incident resolution [Page 2]."
+Required,G5,answerable_exact_code,False,3,"3,3,3","p3_c007,p3_c009,p3_c008",1.0,1.0,0.88,0.97,False,3,3.506,An enterprise customer's integration is failing with ERR-429-QUOTA during their product launch—how can we verify the error came from the edge gateway and temporarily raise their limit?,"**Verifying the error source:**
+- ERR-429-QUOTA originates at the Envoy edge tier, because client request volume exceeded the tenant's limits. ERR-503-POOL-EXHAUSTED, by contrast, originates inside upstream application pods when database connection pools saturate [Page 3].
+- To confirm the source, check the X-Meridian-Origin header [Page 3]. The retrieved context does not state which header value indicates the edge gateway, so I can't confirm the expected value.
+
+**Temporarily raising the limit:**
+- The on-call engineer may grant a temporary 4-hour quota boost of up to 2x the baseline limit by running `mcs-cli quota boost --tenant <tenant_id> --ttl 4h` [Page 3].
+- Any boost lasting longer than 4 hours requires Finance and Capacity Planning sign-off [Page 3]."
+Required,G6,answerable_exact_code,False,4,"3,4,4","p3_c008,p4_c012,p4_c011",1.0,0.5,0.95,1.0,False,"4,3",4.268,Our microservices are throwing ERR-503-POOL-EXHAUSTED and the primary database node in one AZ just went down—what should we inspect first and how do we manually promote a standby?,"**Inspecting pool exhaustion first:** If ERR-503-POOL-EXHAUSTED spikes, inspect pg_stat_activity for idle-in-transaction sessions older than 60 seconds and terminate blocked queries before scaling pods [Page 4]. This error originates inside upstream application pods when database connection pools saturate [Page 3].
+
+**Manually promoting a standby:** Use this only if automated Patroni leader election fails during a primary AZ outage [Page 4].
+1. Verify that replication lag is under 10 MB on the healthiest synchronous replica [Page 4].
+2. Promote it by executing: `pgctl promote --cluster prod-db-01 --confirm` [Page 4].
+3. Immediately update the service discovery record [Page 4].
+4. Verify write health via synthetic canary probes [Page 4]."
+Required,G7,answerable_paraphrase,False,4,"7,4,4","p7_c020,p4_c010,p4_c011",1.0,0.5,1.0,1.0,False,4,1.392,"Which database endpoint should our analytics team query so they don't overload the primary writer, and what are our RPO and RTO targets?","Analytics queries should target the read-replica endpoint **db-ro.internal**, not the primary writer [Page 4].
+
+The targets for the PostgreSQL primary-standby topology are:
+- **Recovery Point Objective (RPO):** 5 seconds [Page 4]
+- **Recovery Time Objective (RTO):** 90 seconds (target) [Page 4]"
+Required,G8,answerable_problem,False,5,"5,3,3","p5_c014,p3_c007,p3_c008",1.0,1.0,1.0,1.0,False,5,4.895,"One of our Kubernetes pods keeps restarting with exit code 137—what caused it, what rule governs memory limits vs requests, and what should we collect before raising the limit?","A pod exiting with code 137 is terminated with reason OOMKilled, which means it **exceeded its cgroup memory limit** [Page 5].
+
+**Memory limit vs. request rule:** Per Meridian cluster policy, container memory limits must never exceed 1.5x the memory request. This prevents noisy-neighbor eviction cascades on shared worker nodes [Page 5].
+
+**Before raising the limit:** Engineers must capture a heap profile first [Page 5]."
+Required,G9,answerable_paraphrase,False,5,"5,1,5","p5_c014,p1_c001,p5_c013",1.0,1.0,1.0,1.0,False,5,2.603,"Are production worker nodes that handle payments isolated from normal batch jobs, and what taint protects them?",Yes. Dedicated payment and auth workloads run on high-memory nodes tainted with `workload=critical:NoSchedule` [Page 5]. Non-critical batch jobs and logging sidecars are prohibited from adding tolerations for this taint without Architecture Review approval [Page 5].
+Required,G10,answerable_exact_code,False,6,"6,1,6","p6_c016,p1_c003,p6_c015",1.0,1.0,0.95,1.0,False,6,1.568,A developer accidentally pushed an API token starting with mcs_live_ into a public repo—what exact command revokes it and how quickly must we notify security?,"The command to revoke the key is:
+
+vault-ops revoke --key-prefix mcs_live_
+
+Security must be notified within 45 minutes of discovery, at secops@meridian.internal [Page 6].
+
+Note that the context also says to rotate downstream webhook secrets as part of the response [Page 6]."
+Required,G11,answerable_problem,False,7,"7,7,7","p7_c019,p7_c018,p7_c020",1.0,1.0,1.0,1.0,False,7,1.768,We need to restore historical audit data stored in Glacier Deep Archive—how long will retrieval take and how do we verify the staged files before importing?,"Retrieval time from Glacier Deep Archive:
+- Standard retrieval takes 12 hours, and Bulk retrieval can take up to 48 hours. Expedited retrieval is not supported for Deep Archive objects [Page 7].
+
+Verifying staged files before import:
+- After staging, run `sha256sum --verify manifest.sha256` before the database import [Page 7]."
+Required,G12,answerable_problem,False,8,"8,8,2","p8_c022,p8_c021,p2_c005",1.0,1.0,0.95,1.0,False,8,3.169,"A customer had 98.4% uptime last month due to an internal outage and wants a cash refund—how much SLA credit do they qualify for, how soon must they claim it, and can they get cash?","**Credit amount:** 98.4% is below 99.0%, so the customer qualifies for a **25% service credit**. Availability below 99.0% earns 25%, and the guarantee is 99.95% monthly uptime for paid Enterprise API plans [Page 8].
+
+**Claim deadline:** Requests must be submitted through the billing portal **within 14 business days** after official incident closure, and must include the incident reference ID and timestamped request logs [Page 8].
+
+**Cash refund:** No. Approved credits apply exclusively to future monthly invoices and are never issued as cash refunds [Page 8].
+
+The listed SLA exclusions (scheduled maintenance announced 72+ hours in advance, customer-side DNS misconfigurations, ERR-429-QUOTA rate limits, and force majeure upstream ISP failures) do not include internal outages, so this downtime is not excluded from the calculation [Page 8]."
+Required,G13,out_of_scope_hr,True,,"8,3,7","p8_c021,p3_c007,p7_c020",,,,1.0,True,,1.131,How many days of paid parental leave and annual PTO do Meridian full-time engineers receive?,I cannot answer this based on the provided document. The retrieved pages do not contain this information.
+Required,G14,out_of_scope_office,True,,"1,8,1","p1_c001,p8_c021,p1_c003",,,,1.0,True,,1.144,What is the corporate Wi-Fi password and guest network VLAN for the Frankfurt office?,I cannot answer this based on the provided document. The retrieved pages do not contain this information.
+Required,G15,out_of_scope_pricing,True,,"3,3,5","p3_c009,p3_c007,p5_c014",,,,1.0,True,,1.089,What is the per-hour GPU pricing for training custom LLMs on Meridian's H100 inference cluster?,I cannot answer this based on the provided document. The retrieved pages do not contain this information.
